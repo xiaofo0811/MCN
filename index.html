@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生改错情况管理系统</title>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --danger-color: #e74c3c;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --light-bg: #f8f9fa;
+            --dark-bg: #343a40;
+            --border-color: #dee2e6;
+            --math-bg: #f5f7fa;
+            --math-border: #d1d9e6;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: var(--math-bg);
+            color: #333;
+            line-height: 1.6;
+            overflow: hidden;
+            height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(52, 152, 219, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(46, 204, 113, 0.05) 0%, transparent 20%);
+        }
+        
+        .container {
+            height: 100vh;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background: white;
+            color: #2c3e50;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--primary-color);
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            position: relative;
+        }
+        
+        h1:after {
+            content: "";
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), transparent);
+        }
+        
+        .week-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .week-display {
+            background: var(--primary-color);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .countdown {
+            background: var(--warning-color);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .admin-toggle {
+            background: #9b59b6;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
+            border: none;
+        }
+        
+        .reminder-section {
+            background: #ffe6e6;
+            border: 1px solid var(--danger-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .reminder-section:before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        .reminder-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .reminder-title {
+            font-weight: bold;
+            color: var(--danger-color);
+            font-size: 16px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .reminder-list {
+            height: 40px;
+            overflow: hidden;
+            position: relative;
+            background: #fff;
+            border-radius: 4px;
+            padding: 0 10px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .reminder-scroll {
+            display: flex;
+            position: absolute;
+            white-space: nowrap;
+            animation: scrollReminder 60s linear infinite;
+        }
+        
+        .reminder-item {
+            padding: 10px 20px;
+            color: var(--danger-color);
+            font-weight: bold;
+            display: inline-block;
+            border-right: 1px dashed #ff9999;
+            text-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+        
+        .reminder-item:last-child {
+            border-right: none;
+        }
+        
+        @keyframes scrollReminder {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 15px;
+            overflow: hidden;
+        }
+        
+        .left-panel {
+            flex: 0 0 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow: hidden;
+        }
+        
+        .chapters-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .chapters-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--math-border);
+        }
+        
+        .chapters-title {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 18px;
+            position: relative;
+        }
+        
+        .chapters-title:after {
+            content: "";
+            position: absolute;
+            bottom: -12px;
+            left: 0;
+            width: 30px;
+            height: 2px;
+            background-color: var(--primary-color);
+        }
+        
+        .chapters-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chapter-control-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .chapters-list {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid var(--math-border);
+            border-radius: 4px;
+            padding: 10px;
+            background: #fafafa;
+            margin-bottom: 15px;
+        }
+        
+        .chapter-item {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .chapter-item:hover {
+            background-color: #f0f7ff;
+        }
+        
+        .chapter-item.active {
+            background-color: #e1f0ff;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .chapter-name {
+            font-weight: bold;
+            flex: 1;
+        }
+        
+        .chapter-edit {
+            display: none;
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        .chapter-item.editing .chapter-edit {
+            display: block;
+        }
+        
+        .chapter-item.editing .chapter-name {
+            display: none;
+        }
+        
+        .edit-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .edit-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .edit-actions button {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .btn-save {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .btn-cancel {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .edit-btn {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 5px;
+            margin-right: 25px;
+        }
+        
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: none;
+        }
+        
+        .chapter-item:hover .delete-btn {
+            display: block;
+        }
+        
+        .leaderboard-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1;
+        }
+        
+        .leaderboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--math-border);
+        }
+        
+        .leaderboard-title {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 18px;
+            position: relative;
+        }
+        
+        .leaderboard-title:after {
+            content: "";
+            position: absolute;
+            bottom: -12px;
+            left: 0;
+            width: 30px;
+            height: 2px;
+            background-color: var(--primary-color);
+        }
+        
+        .leaderboard-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .leaderboard-tab {
+            padding: 5px 10px;
+            border: 1px solid var(--primary-color);
+            border-radius: 4px;
+            cursor: pointer;
+            background: white;
+            color: var(--primary-color);
+        }
+        
+        .leaderboard-tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .leaderboard-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid var(--math-border);
+        }
+        
+        .leaderboard-rank {
+            font-weight: bold;
+            width: 30px;
+        }
+        
+        .leaderboard-name {
+            flex: 1;
+        }
+        
+        .leaderboard-value {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .groups-section {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .group-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid var(--primary-color);
+        }
+        
+        .group-header {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            padding: 12px 15px;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 1px solid var(--math-border);
+            position: relative;
+        }
+        
+        .group-header:after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary-color), transparent);
+        }
+        
+        .student-list {
+            padding: 10px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--math-border);
+        }
+        
+        .student-item:last-child {
+            border-bottom: none;
+        }
+        
+        .student-name {
+            font-weight: bold;
+        }
+        
+        .correction-status {
+            display: flex;
+            gap: 3px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            max-width: 120px;
+        }
+        
+        /* 优化后的圆圈样式 */
+        .correction-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%; /* 改为圆形 */
+            cursor: pointer;
+            transition: all 0.15s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .correction-dot.completed {
+            background-color: var(--success-color);
+            border-color: #27ae60;
+        }
+        
+        .correction-dot:not(.completed) {
+            background-color: var(--danger-color);
+            border-color: #c0392b;
+        }
+        
+        .correction-dot:hover {
+            transform: scale(1.15);
+            box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+        }
+        
+        .correction-dot:active {
+            transform: scale(1.05);
+            transition: transform 0.05s;
+        }
+        
+        /* 管理员模式下添加点击动画 */
+        .correction-dot.admin-clickable {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 5px rgba(52, 152, 219, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(52, 152, 219, 0);
+            }
+        }
+        
+        .student-item.uncorrected {
+            background-color: #fff5f5;
+            border-left: 3px solid var(--danger-color);
+            padding-left: 8px;
+            margin: 5px 0;
+            border-radius: 4px;
+        }
+        
+        .student-item.uncorrected .student-name {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+        
+        .admin-controls {
+            display: none;
+            justify-content: space-between;
+            margin-top: 15px;
+            gap: 10px;
+        }
+        
+        .admin-controls.active {
+            display: flex;
+        }
+        
+        .admin-controls button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        
+        .admin-controls button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        /* 数学元素样式 */
+        .math-element {
+            position: absolute;
+            font-size: 12px;
+            color: rgba(0,0,0,0.1);
+            z-index: -1;
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        /* 文件输入样式 */
+        .file-input {
+            display: none;
+        }
+        
+        /* 禁用状态样式 */
+        .correction-dot.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .correction-dot.disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+        
+        /* 登录弹窗样式 */
+        .login-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .login-modal.active {
+            display: flex;
+        }
+        
+        .login-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            width: 350px;
+            max-width: 90%;
+        }
+        
+        .login-title {
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+        
+        .login-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+        }
+        
+        .login-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1;
+        }
+        
+        .btn-login {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-cancel-login {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .error-message {
+            color: var(--danger-color);
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .error-message.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录弹窗 -->
+    <div class="login-modal" id="login-modal">
+        <div class="login-content">
+            <div class="login-title">管理员登录</div>
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <input type="text" id="username" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input type="password" id="password" placeholder="请输入密码">
+            </div>
+            <div class="error-message" id="login-error">用户名或密码错误！</div>
+            <div class="login-actions">
+                <button class="btn-cancel-login" id="cancel-login">取消</button>
+                <button class="btn-login" id="confirm-login">登录</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>学生改错情况管理系统</h1>
+                <p id="current-week-text">第10周 - 数学改错记录</p>
+            </div>
+            <div class="week-info">
+                <div class="week-display" id="week-display">第10周</div>
+                <div class="countdown" id="countdown">距离2026-06-13: --天--时--分--秒</div>
+                <button class="admin-toggle" id="admin-toggle">管理员模式</button>
+            </div>
+        </header>
+        
+        <div class="reminder-section">
+            <div class="reminder-header">
+                <div class="reminder-title">⚠️ 重点提醒（完成度低于50%）</div>
+            </div>
+            <div class="reminder-list" id="reminder-list">
+                <div class="reminder-scroll" id="reminder-scroll">
+                    <!-- 重点提醒学生将在这里动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="chapters-section">
+                    <div class="chapters-header">
+                        <div class="chapters-title">改错章节</div>
+                        <div class="chapters-controls" id="chapters-controls" style="display: none;">
+                            <button class="chapter-control-btn" id="add-chapter-btn">+ 添加</button>
+                        </div>
+                    </div>
+                    
+                    <div class="chapters-list" id="chapters-list">
+                        <!-- 章节内容将在这里动态生成 -->
+                    </div>
+                    
+                    <div class="admin-controls" id="admin-controls">
+                        <button class="btn-primary" id="export-btn">导出Excel</button>
+                        <button class="btn-success" id="import-btn">导入Excel</button>
+                        <input type="file" id="file-input" class="file-input" accept=".xlsx,.xls">
+                        <button class="btn-danger" id="reset-btn">重置数据</button>
+                    </div>
+                </div>
+                
+                <div class="leaderboard-section">
+                    <div class="leaderboard-header">
+                        <div class="leaderboard-title">🏆 改错达人榜单</div>
+                    </div>
+                    <div class="leaderboard-tabs">
+                        <div class="leaderboard-tab active" data-tab="completion">完成度排名</div>
+                        <div class="leaderboard-tab" data-tab="speed">最快完成排名</div>
+                    </div>
+                    <div class="leaderboard-list" id="leaderboard-list">
+                        <!-- 榜单内容将在这里动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="groups-section" id="groups-container">
+                <!-- 分组信息将在这里动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 学生分组数据
+        const groups = [
+            {
+                name: "1组",
+                students: ["许旖轩", "赖心怡", "李思瞳", "邵梓桓", "蒋函轩"]
+            },
+            {
+                name: "2组",
+                students: ["佟书颖", "于继涵", "聂瑞吉", "朱雨昕", "杨雯宇"]
+            },
+            {
+                name: "3组",
+                students: ["李林希", "黄煜婷", "魏文臻", "汤晋豪", "赵俊林"]
+            },
+            {
+                name: "4组",
+                students: ["高熙文", "谢梓琦", "黄泓捷", "何昊霖", "邱语晨"]
+            },
+            {
+                name: "5组",
+                students: ["缪柠萱", "李锦西", "王晨旭", "潘邱柏", "朱峻立"]
+            },
+            {
+                name: "6组",
+                students: ["赵樊", "钟佳栖", "陈淇胜", "梁梓凡", "刘梓欣"]
+            },
+            {
+                name: "7组",
+                students: ["侯博文", "唐晙淏", "朱思宇", "付雅琪", "刘珂妤"]
+            },
+            {
+                name: "8组",
+                students: ["李广铭", "万子墨", "裴国东"]
+            }
+        ];
+
+        // 初始化章节数据
+        let chapters = [];
+        let nextChapterId = 1;
+
+        // 初始化数据
+        let currentWeek = 10; // 初始为第10周
+        let correctionData = {};
+        let completionTimeData = {};
+        let isAdminMode = false;
+
+        // 管理员账号信息
+        const adminCredentials = {
+            username: "admin",
+            password: "123456"
+        };
+
+        // 计算当前周数（基于当前日期）
+        function calculateCurrentWeek() {
+            // 设置学期开始日期（假设为2025年2月10日，第1周）
+            const semesterStart = new Date('2025-02-10');
+            const now = new Date();
+            
+            // 计算相差的周数
+            const diffTime = Math.abs(now - semesterStart);
+            const diffWeeks = Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7));
+            
+            // 返回当前周数（从第10周开始）
+            return Math.max(10, diffWeeks);
+        }
+
+        // 初始化函数
+        function init() {
+            // 计算当前周数
+            currentWeek = calculateCurrentWeek();
+            
+            loadData();
+            updateWeekDisplay();
+            renderChapters();
+            renderGroups();
+            updateReminder();
+            updateLeaderboard();
+            setupEventListeners();
+            startCountdown();
+            addMathElements();
+        }
+
+        // 更新周数显示
+        function updateWeekDisplay() {
+            document.getElementById('week-display').textContent = `第${currentWeek}周`;
+            document.getElementById('current-week-text').textContent = `第${currentWeek}周 - 数学改错记录`;
+        }
+
+        // 从本地存储加载数据
+        function loadData() {
+            const savedData = localStorage.getItem('correctionData');
+            if (savedData) {
+                correctionData = JSON.parse(savedData);
+            } else {
+                // 初始化数据结构
+                correctionData = {};
+                for (let week = 10; week <= 20; week++) {
+                    correctionData[week] = {};
+                    groups.forEach(group => {
+                        group.students.forEach(student => {
+                            correctionData[week][student] = [];
+                        });
+                    });
+                }
+                saveData();
+            }
+            
+            // 加载完成时间数据
+            const savedTimeData = localStorage.getItem('completionTimeData');
+            if (savedTimeData) {
+                completionTimeData = JSON.parse(savedTimeData);
+            } else {
+                completionTimeData = {};
+                for (let week = 10; week <= 20; week++) {
+                    completionTimeData[week] = {};
+                }
+                saveData();
+            }
+            
+            // 加载章节内容
+            const savedChapters = localStorage.getItem('chaptersData');
+            if (savedChapters) {
+                chapters = JSON.parse(savedChapters);
+                if (chapters.length > 0) {
+                    nextChapterId = Math.max(...chapters.map(c => c.id)) + 1;
+                }
+            } else {
+                // 初始化默认章节
+                chapters = [
+                    { id: 1, name: "第一章：集合与函数" },
+                    { id: 2, name: "第二章：三角函数" },
+                    { id: 3, name: "第三章：数列" },
+                    { id: 4, name: "第四章：立体几何" }
+                ];
+                nextChapterId = 5;
+                saveData();
+            }
+        }
+
+        // 保存数据到本地存储
+        function saveData() {
+            localStorage.setItem('correctionData', JSON.stringify(correctionData));
+            localStorage.setItem('completionTimeData', JSON.stringify(completionTimeData));
+            localStorage.setItem('chaptersData', JSON.stringify(chapters));
+        }
+
+        // 渲染章节内容
+        function renderChapters() {
+            const container = document.getElementById('chapters-list');
+            container.innerHTML = '';
+            
+            if (chapters.length === 0) {
+                container.innerHTML = '<div class="chapter-item">暂无章节内容，请管理员添加</div>';
+                return;
+            }
+            
+            chapters.forEach(chapter => {
+                const chapterItem = document.createElement('div');
+                chapterItem.className = 'chapter-item';
+                chapterItem.dataset.id = chapter.id;
+                
+                chapterItem.innerHTML = `
+                    <div class="chapter-name">${chapter.name}</div>
+                    <button class="edit-btn" style="display: ${isAdminMode ? 'block' : 'none'}">编辑</button>
+                    <button class="delete-btn" style="display: ${isAdminMode ? 'block' : 'none'}">×</button>
+                    <div class="chapter-edit">
+                        <input type="text" class="edit-input" value="${chapter.name}">
+                        <div class="edit-actions">
+                            <button class="btn-save">保存</button>
+                            <button class="btn-cancel">取消</button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(chapterItem);
+                
+                // 添加编辑按钮事件
+                const editBtn = chapterItem.querySelector('.edit-btn');
+                const saveBtn = chapterItem.querySelector('.btn-save');
+                const cancelBtn = chapterItem.querySelector('.btn-cancel');
+                const deleteBtn = chapterItem.querySelector('.delete-btn');
+                const nameInput = chapterItem.querySelector('.edit-input');
+                
+                editBtn.addEventListener('click', function() {
+                    chapterItem.classList.add('editing');
+                });
+                
+                saveBtn.addEventListener('click', function() {
+                    chapter.name = nameInput.value;
+                    saveData(); // 管理员更新后立即保存
+                    renderChapters();
+                    renderGroups(); // 重新渲染分组以更新圆圈数量
+                });
+                
+                cancelBtn.addEventListener('click', function() {
+                    chapterItem.classList.remove('editing');
+                    nameInput.value = chapter.name;
+                });
+                
+                deleteBtn.addEventListener('click', function() {
+                    if (confirm('确定要删除这个章节吗？')) {
+                        chapters = chapters.filter(c => c.id !== chapter.id);
+                        saveData(); // 管理员更新后立即保存
+                        renderChapters();
+                        renderGroups(); // 重新渲染分组以更新圆圈数量
+                    }
+                });
+            });
+        }
+
+        // 渲染分组信息
+        function renderGroups() {
+            const container = document.getElementById('groups-container');
+            container.innerHTML = '';
+            
+            // 计算总改错任务数（等于章节数）
+            const totalTasks = chapters.length;
+            
+            groups.forEach(group => {
+                const groupCard = document.createElement('div');
+                groupCard.className = 'group-card';
+                
+                let groupHTML = `
+                    <div class="group-header">${group.name}</div>
+                    <div class="student-list">
+                `;
+                
+                group.students.forEach(student => {
+                    // 初始化学生数据（如果不存在）
+                    if (!correctionData[currentWeek]) {
+                        correctionData[currentWeek] = {};
+                    }
+                    if (!correctionData[currentWeek][student]) {
+                        correctionData[currentWeek][student] = Array(totalTasks).fill(false);
+                    }
+                    
+                    const studentData = correctionData[currentWeek][student];
+                    const completedCount = studentData.filter(status => status).length;
+                    const completionRate = totalTasks > 0 ? completedCount / totalTasks : 0;
+                    const studentClass = completionRate < 0.5 ? 'uncorrected' : '';
+                    
+                    groupHTML += `
+                        <div class="student-item ${studentClass}">
+                            <div class="student-name">${student}</div>
+                            <div class="correction-status">
+                    `;
+                    
+                    // 根据章节数量动态生成圆圈
+                    for (let i = 0; i < totalTasks; i++) {
+                        const isCompleted = studentData[i];
+                        const dotClass = isCompleted ? 'correction-dot completed' : 'correction-dot';
+                        const disabledClass = isAdminMode ? 'admin-clickable' : 'disabled';
+                        
+                        groupHTML += `<div class="${dotClass} ${disabledClass}" data-student="${student}" data-index="${i}"></div>`;
+                    }
+                    
+                    groupHTML += `
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                groupHTML += '</div>';
+                groupCard.innerHTML = groupHTML;
+                container.appendChild(groupCard);
+            });
+            
+            // 添加点击事件监听器（只有管理员可以点击）
+            document.querySelectorAll('.correction-dot.admin-clickable').forEach(dot => {
+                dot.addEventListener('click', function() {
+                    if (!isAdminMode) return; // 只有管理员可以点击
+                    
+                    const student = this.getAttribute('data-student');
+                    const index = parseInt(this.getAttribute('data-index'));
+                    
+                    // 立即切换状态（不等待重新渲染）
+                    const wasCompleted = correctionData[currentWeek][student][index];
+                    correctionData[currentWeek][student][index] = !wasCompleted;
+                    
+                    // 立即更新UI
+                    if (wasCompleted) {
+                        this.classList.remove('completed');
+                    } else {
+                        this.classList.add('completed');
+                    }
+                    
+                    // 记录完成时间（如果是第一次完成）
+                    if (!wasCompleted && !completionTimeData[currentWeek][student]) {
+                        completionTimeData[currentWeek][student] = new Date().toISOString();
+                    }
+                    
+                    // 异步保存数据
+                    setTimeout(() => {
+                        saveData();
+                        updateReminder();
+                        updateLeaderboard();
+                    }, 0);
+                });
+            });
+        }
+
+        // 更新提醒列表
+        function updateReminder() {
+            const reminderScroll = document.getElementById('reminder-scroll');
+            reminderScroll.innerHTML = '';
+            
+            // 计算总改错任务数（等于章节数）
+            const totalTasks = chapters.length;
+            if (totalTasks === 0) return;
+            
+            let reminderStudents = [];
+            
+            groups.forEach(group => {
+                group.students.forEach(student => {
+                    const studentData = correctionData[currentWeek][student] || Array(totalTasks).fill(false);
+                    const completedCount = studentData.filter(status => status).length;
+                    const completionRate = completedCount / totalTasks;
+                    
+                    if (completionRate < 0.5) {
+                        reminderStudents.push({
+                            name: student,
+                            rate: Math.round(completionRate * 100)
+                        });
+                    }
+                });
+            });
+            
+            if (reminderStudents.length === 0) {
+                reminderScroll.innerHTML = '<div class="reminder-item">🎉 本周所有学生都已完成50%以上的改错任务！</div>';
+                return;
+            }
+            
+            // 按完成率排序
+            reminderStudents.sort((a, b) => a.rate - b.rate);
+            
+            // 创建滚动内容
+            reminderStudents.forEach(student => {
+                const reminderItem = document.createElement('div');
+                reminderItem.className = 'reminder-item';
+                reminderItem.textContent = `${student.name} (完成度: ${student.rate}%)`;
+                reminderScroll.appendChild(reminderItem);
+            });
+            
+            // 移除之前可能存在的克隆
+            const existingClone = document.getElementById('reminder-scroll-clone');
+            if (existingClone) {
+                existingClone.remove();
+            }
+            
+            // 如果需要滚动，复制一份内容以实现无缝滚动
+            if (reminderStudents.length > 3) {
+                const clone = reminderScroll.cloneNode(true);
+                clone.id = 'reminder-scroll-clone';
+                document.getElementById('reminder-list').appendChild(clone);
+            }
+        }
+
+        // 更新达人榜单
+        function updateLeaderboard() {
+            const leaderboardList = document.getElementById('leaderboard-list');
+            leaderboardList.innerHTML = '';
+            
+            const totalTasks = chapters.length;
+            if (totalTasks === 0) return;
+            
+            // 获取当前激活的榜单类型
+            const activeTab = document.querySelector('.leaderboard-tab.active').dataset.tab;
+            
+            let leaderboardData = [];
+            
+            groups.forEach(group => {
+                group.students.forEach(student => {
+                    const studentData = correctionData[currentWeek][student] || Array(totalTasks).fill(false);
+                    const completedCount = studentData.filter(status => status).length;
+                    const completionRate = totalTasks > 0 ? completedCount / totalTasks : 0;
+                    
+                    if (activeTab === 'completion') {
+                        // 完成度排名
+                        leaderboardData.push({
+                            name: student,
+                            value: Math.round(completionRate * 100) + '%',
+                            sortValue: completionRate
+                        });
+                    } else {
+                        // 最快完成排名
+                        if (completionRate === 1 && completionTimeData[currentWeek][student]) {
+                            leaderboardData.push({
+                                name: student,
+                                value: new Date(completionTimeData[currentWeek][student]).toLocaleDateString(),
+                                sortValue: new Date(completionTimeData[currentWeek][student]).getTime()
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // 排序
+            if (activeTab === 'completion') {
+                leaderboardData.sort((a, b) => b.sortValue - a.sortValue);
+            } else {
+                leaderboardData.sort((a, b) => a.sortValue - b.sortValue);
+            }
+            
+            // 渲染榜单
+            if (leaderboardData.length === 0) {
+                leaderboardList.innerHTML = '<div class="leaderboard-item">暂无数据</div>';
+                return;
+            }
+            
+            leaderboardData.forEach((student, index) => {
+                const leaderboardItem = document.createElement('div');
+                leaderboardItem.className = 'leaderboard-item';
+                
+                // 为前三名添加特殊样式
+                if (index < 3) {
+                    leaderboardItem.style.backgroundColor = index === 0 ? '#fff9e6' : 
+                                                          index === 1 ? '#f0f8ff' : 
+                                                          '#f5f5f5';
+                }
+                
+                leaderboardItem.innerHTML = `
+                    <div class="leaderboard-rank">${index + 1}</div>
+                    <div class="leaderboard-name">${student.name}</div>
+                    <div class="leaderboard-value">${student.value}</div>
+                `;
+                
+                leaderboardList.appendChild(leaderboardItem);
+            });
+        }
+
+        // 重置数据函数
+        function resetData() {
+            if (confirm('确定要重置本周所有学生的改错数据吗？此操作不可撤销。')) {
+                // 重置当前周的数据
+                groups.forEach(group => {
+                    group.students.forEach(student => {
+                        if (correctionData[currentWeek] && correctionData[currentWeek][student]) {
+                            correctionData[currentWeek][student] = Array(chapters.length).fill(false);
+                        }
+                        if (completionTimeData[currentWeek]) {
+                            delete completionTimeData[currentWeek][student];
+                        }
+                    });
+                });
+                
+                saveData();
+                renderGroups();
+                updateReminder();
+                updateLeaderboard();
+                
+                alert('数据重置成功！');
+            }
+        }
+
+        // 导出Excel文件
+        function exportToExcel() {
+            const totalTasks = chapters.length;
+            if (totalTasks === 0) {
+                alert('没有章节数据，无法导出');
+                return;
+            }
+            
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            
+            // 创建数据表
+            const data = [];
+            
+            // 添加表头
+            const header = ['学生姓名', '小组', '完成度'];
+            chapters.forEach(chapter => {
+                header.push(chapter.name);
+            });
+            data.push(header);
+            
+            // 添加学生数据
+            groups.forEach(group => {
+                group.students.forEach(student => {
+                    const studentData = correctionData[currentWeek][student] || Array(totalTasks).fill(false);
+                    const completedCount = studentData.filter(status => status).length;
+                    const completionRate = totalTasks > 0 ? Math.round(completedCount / totalTasks * 100) : 0;
+                    
+                    const row = [student, group.name, completionRate + '%'];
+                    studentData.forEach(status => {
+                        row.push(status ? '已完成' : '未完成');
+                    });
+                    data.push(row);
+                });
+            });
+            
+            // 创建工作表
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // 设置单元格样式
+            if (!ws['!cols']) ws['!cols'] = [];
+            
+            // 设置列宽
+            ws['!cols'][0] = { width: 10 }; // 学生姓名
+            ws['!cols'][1] = { width: 8 };  // 小组
+            ws['!cols'][2] = { width: 10 }; // 完成度
+            
+            chapters.forEach((_, index) => {
+                ws['!cols'][index + 3] = { width: 15 }; // 章节列
+            });
+            
+            // 添加工作表到工作簿
+            XLSX.utils.book_append_sheet(wb, ws, '学生改错情况');
+            
+            // 生成Excel文件并下载
+            XLSX.writeFile(wb, `学生改错情况_第${currentWeek}周.xlsx`);
+        }
+
+        // 导入Excel文件
+        function importFromExcel(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // 获取第一个工作表
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    if (jsonData.length < 2) {
+                        alert('Excel文件格式不正确');
+                        return;
+                    }
+                    
+                    // 解析表头，获取章节信息
+                    const header = jsonData[0];
+                    const importedChapters = [];
+                    
+                    // 从第4列开始是章节信息
+                    for (let i = 3; i < header.length; i++) {
+                        importedChapters.push({
+                            id: nextChapterId++,
+                            name: header[i]
+                        });
+                    }
+                    
+                    // 更新章节数据
+                    chapters = importedChapters;
+                    
+                    // 解析学生数据
+                    for (let i = 1; i < jsonData.length; i++) {
+                        const row = jsonData[i];
+                        if (row.length < 4) continue;
+                        
+                        const studentName = row[0];
+                        const completionData = [];
+                        
+                        // 从第4列开始是完成情况
+                        for (let j = 3; j < row.length; j++) {
+                            completionData.push(row[j] === '已完成');
+                        }
+                        
+                        // 更新学生数据
+                        correctionData[currentWeek][studentName] = completionData;
+                    }
+                    
+                    saveData();
+                    renderChapters();
+                    renderGroups();
+                    updateReminder();
+                    updateLeaderboard();
+                    
+                    alert('数据导入成功！');
+                } catch (error) {
+                    console.error('导入失败:', error);
+                    alert('导入失败，请检查文件格式是否正确');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 显示登录弹窗
+        function showLoginModal() {
+            document.getElementById('login-modal').classList.add('active');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('login-error').classList.remove('active');
+            document.getElementById('username').focus();
+        }
+
+        // 隐藏登录弹窗
+        function hideLoginModal() {
+            document.getElementById('login-modal').classList.remove('active');
+        }
+
+        // 验证管理员登录
+        function validateAdminLogin(username, password) {
+            return username === adminCredentials.username && password === adminCredentials.password;
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 管理员模式切换
+            document.getElementById('admin-toggle').addEventListener('click', function() {
+                if (!isAdminMode) {
+                    // 如果当前不是管理员模式，显示登录弹窗
+                    showLoginModal();
+                } else {
+                    // 如果当前是管理员模式，直接退出
+                    isAdminMode = false;
+                    this.textContent = '管理员模式';
+                    this.style.backgroundColor = '#9b59b6';
+                    
+                    // 隐藏管理员控件
+                    document.getElementById('admin-controls').classList.remove('active');
+                    document.getElementById('chapters-controls').style.display = 'none';
+                    
+                    // 隐藏编辑按钮
+                    document.querySelectorAll('.edit-btn').forEach(btn => {
+                        btn.style.display = 'none';
+                    });
+                    
+                    // 隐藏删除按钮
+                    document.querySelectorAll('.delete-btn').forEach(btn => {
+                        btn.style.display = 'none';
+                    });
+                    
+                    // 重新渲染分组以更新点击权限
+                    renderGroups();
+                    
+                    // 退出所有编辑状态
+                    document.querySelectorAll('.chapter-item').forEach(item => {
+                        item.classList.remove('editing');
+                    });
+                }
+            });
+            
+            // 登录弹窗事件
+            document.getElementById('confirm-login').addEventListener('click', function() {
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                if (validateAdminLogin(username, password)) {
+                    isAdminMode = true;
+                    document.getElementById('admin-toggle').textContent = '退出管理员';
+                    document.getElementById('admin-toggle').style.backgroundColor = '#e74c3c';
+                    
+                    // 显示管理员控件
+                    document.getElementById('admin-controls').classList.add('active');
+                    document.getElementById('chapters-controls').style.display = 'flex';
+                    
+                    // 显示编辑按钮
+                    document.querySelectorAll('.edit-btn').forEach(btn => {
+                        btn.style.display = 'block';
+                    });
+                    
+                    // 显示删除按钮
+                    document.querySelectorAll('.delete-btn').forEach(btn => {
+                        btn.style.display = 'block';
+                    });
+                    
+                    // 重新渲染分组以更新点击权限
+                    renderGroups();
+                    
+                    hideLoginModal();
+                } else {
+                    document.getElementById('login-error').classList.add('active');
+                }
+            });
+            
+            document.getElementById('cancel-login').addEventListener('click', hideLoginModal);
+            
+            // 回车键登录
+            document.getElementById('password').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('confirm-login').click();
+                }
+            });
+            
+            // 添加章节
+            document.getElementById('add-chapter-btn').addEventListener('click', function() {
+                const newChapter = {
+                    id: nextChapterId++,
+                    name: `新章节 ${nextChapterId-1}`
+                };
+                chapters.push(newChapter);
+                saveData(); // 管理员更新后立即保存
+                renderChapters();
+                
+                // 自动进入编辑状态
+                const newChapterItem = document.querySelector(`[data-id="${newChapter.id}"]`);
+                if (newChapterItem) {
+                    newChapterItem.classList.add('editing');
+                    newChapterItem.querySelector('.edit-input').focus();
+                }
+            });
+            
+            // 榜单标签切换
+            document.querySelectorAll('.leaderboard-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.leaderboard-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    updateLeaderboard();
+                });
+            });
+            
+            // 导出数据
+            document.getElementById('export-btn').addEventListener('click', exportToExcel);
+            
+            // 导入数据
+            document.getElementById('import-btn').addEventListener('click', function() {
+                document.getElementById('file-input').click();
+            });
+            
+            document.getElementById('file-input').addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    importFromExcel(e.target.files[0]);
+                    // 清空文件输入，以便再次选择同一文件
+                    e.target.value = '';
+                }
+            });
+            
+            // 重置数据
+            document.getElementById('reset-btn').addEventListener('click', resetData);
+        }
+
+        // 倒计时功能
+        function startCountdown() {
+            const targetDate = new Date('2026-06-13').getTime();
+            
+            function updateCountdown() {
+                const now = new Date().getTime();
+                const distance = targetDate - now;
+                
+                if (distance < 0) {
+                    document.getElementById('countdown').innerHTML = "目标日期已过";
+                    return;
+                }
+                
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                
+                document.getElementById('countdown').innerHTML = 
+                    `距离2026-06-13: ${days}天${hours}时${minutes}分${seconds}秒`;
+            }
+            
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        }
+
+        // 添加数学元素
+        function addMathElements() {
+            const mathSymbols = ['∑', '∫', '∂', '∆', '√', '∞', 'π', '∏', '∩', '∪'];
+            const container = document.querySelector('.container');
+            
+            for (let i = 0; i < 15; i++) {
+                const mathElement = document.createElement('div');
+                mathElement.className = 'math-element';
+                mathElement.textContent = mathSymbols[Math.floor(Math.random() * mathSymbols.length)];
+                mathElement.style.left = `${Math.random() * 100}%`;
+                mathElement.style.top = `${Math.random() * 100}%`;
+                mathElement.style.fontSize = `${Math.random() * 20 + 10}px`;
+                mathElement.style.opacity = Math.random() * 0.1;
+                container.appendChild(mathElement);
+            }
+        }
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
